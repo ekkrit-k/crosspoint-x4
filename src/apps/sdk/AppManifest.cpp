@@ -55,7 +55,7 @@ bool loadIcon(const char* path, uint8_t* out) {
 }
 }  // namespace
 
-bool AppManifest::load(const char* folder) {
+bool AppManifest::load(const char* folder, const bool withIcon) {
   snprintf(dir, sizeof(dir), "/apps/%s", folder);
   char path[64];
   snprintf(path, sizeof(path), "%s/manifest.json", dir);
@@ -80,7 +80,8 @@ bool AppManifest::load(const char* folder) {
   memoryKb = static_cast<uint16_t>(memory);
   saveBytes = static_cast<uint16_t>(save);
   char iconPath[112];
-  hasIcon = app_path::resolve(dir, doc["icon"] | "icon.bmp", iconPath, sizeof(iconPath)) && loadIcon(iconPath, icon);
+  hasIcon = withIcon && app_path::resolve(dir, doc["icon"] | "icon.bmp", iconPath, sizeof(iconPath)) &&
+            loadIcon(iconPath, icon);
   return true;
 }
 

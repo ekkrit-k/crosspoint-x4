@@ -5,6 +5,7 @@
 #include <Memory.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 #include "FlashcardsActivity.h"
@@ -49,48 +50,90 @@ constexpr HubApp APPS[] = {
 #endif
 };
 constexpr int APP_COUNT = sizeof(APPS) / sizeof(APPS[0]);
+constexpr int GRID_GAP = 10;
+
+// Icon, gap, two name lines and padding.
+int cellHeight(const GfxRenderer& renderer) { return 14 + 64 + 10 + 2 * renderer.getLineHeight(UI_12_FONT_ID) + 12; }
+int gridTop() {
+  const auto& metrics = UITheme::getInstance().getMetrics();
+  return metrics.topPadding + metrics.headerHeight + 14;
+}
 
 }  // namespace
 
 void PocketHubActivity::onEnter() {
+  static_assert(APP_COUNT <= MAX_BUILT_INS, "raise MAX_BUILT_INS");
   sdkApps.clear();
   sdkApps.reserve(MAX_SDK_APPS);
+  bool replaced[APP_COUNT] = {};
   auto dir = Storage.open("/apps");
   if (dir && dir.isDirectory()) {
-    char folder[40];
+    SdkEntry e;
     for (auto f = dir.openNextFile(); f && static_cast<int>(sdkApps.size()) < MAX_SDK_APPS; f = dir.openNextFile()) {
       if (!f.isDirectory()) continue;
-      f.getName(folder, sizeof(folder));
+      f.getName(e.folder, sizeof(e.folder));
       AppManifest m;
-      if (folder[0] != '.' && m.load(folder)) sdkApps.push_back(m);
+      if (e.folder[0] == '.' || !m.load(e.folder, false)) continue;
+      for (int i = 0; i < APP_COUNT; ++i) replaced[i] |= APPS[i].sdkId && strcmp(m.id, APPS[i].sdkId) == 0;
+      snprintf(e.sortKey, sizeof(e.sortKey), "%s", m.nameEn);
+      sdkApps.push_back(e);
     }
   }
   std::sort(sdkApps.begin(), sdkApps.end(),
-            [](const AppManifest& a, const AppManifest& b) { return strcmp(a.nameEn, b.nameEn) < 0; });
+            [](const SdkEntry& a, const SdkEntry& b) { return strcmp(a.sortKey, b.sortKey) < 0; });
   builtIns = 0;
   for (int i = 0; i < APP_COUNT; ++i) {
-    const bool replaced = APPS[i].sdkId && std::any_of(sdkApps.begin(), sdkApps.end(), [i](const AppManifest& m) {
-                            return strcmp(m.id, APPS[i].sdkId) == 0;
-                          });
-    if (!replaced) builtIn[builtIns++] = static_cast<uint8_t>(i);
+    if (!replaced[i]) builtIn[builtIns++] = static_cast<uint8_t>(i);
   }
   LOG_INF("HUB", "%u SDK apps, %d built-in", static_cast<unsigned>(sdkApps.size()), builtIns);
+
+  // Same cell height as render(): as many full rows as fit between header and hints.
+  const int bottom = renderer.getScreenHeight() - UITheme::getInstance().getMetrics().buttonHintsHeight - 8;
+  rowsPerPage = std::max(1, (bottom - gridTop() + GRID_GAP) / (cellHeight(renderer) + GRID_GAP));
+
   selected = std::min(selected, std::max(0, count() - 1));
+  page = selected / pageSize();
+  pageApps = loadPage(page);
   Activity::onEnter();
   requestUpdate();
 }
 
-int PocketHubActivity::count() const { return std::min(builtIns + static_cast<int>(sdkApps.size()), MAX_APPS); }
+int PocketHubActivity::count() const { return builtIns + static_cast<int>(sdkApps.size()); }
+
+// The full manifests (with icons) of the SDK apps on a page. An app removed
+// from the card since onEnter keeps its slot but cannot open.
+std::vector<AppManifest> PocketHubActivity::loadPage(const int p) const {
+  std::vector<AppManifest> apps;
+  apps.reserve(pageSize());
+  const int end = std::min(count(), (p + 1) * pageSize());
+  for (int i = std::max(builtIns, p * pageSize()); i < end; ++i) {
+    apps.emplace_back();
+    const char* folder = sdkApps[i - builtIns].folder;
+    if (!apps.back().load(folder)) {
+      apps.back() = AppManifest{};
+      snprintf(apps.back().nameEn, sizeof(apps.back().nameEn), "%s", folder);
+    }
+  }
+  return apps;
+}
+
+const AppManifest* PocketHubActivity::sdkApp(const int index) const {
+  const int k = index - std::max(builtIns, page * pageSize());
+  return index >= builtIns && k >= 0 && k < static_cast<int>(pageApps.size()) ? &pageApps[k] : nullptr;
+}
 
 const char* PocketHubActivity::name(const int index) const {
-  return index < builtIns ? I18N.get(APPS[builtIn[index]].name) : sdkApps[index - builtIns].name();
+  if (index < builtIns) return I18N.get(APPS[builtIn[index]].name);
+  const AppManifest* m = sdkApp(index);
+  return m ? m->name() : "";
 }
 
 void PocketHubActivity::open(const int index) {
   if (index < 0 || index >= count()) return;
-  auto activity = index < builtIns
-                      ? APPS[builtIn[index]].create(renderer, mappedInput)
-                      : makeUniqueNoThrow<WasmAppActivity>(renderer, mappedInput, sdkApps[index - builtIns]);
+  const AppManifest* m = sdkApp(index);
+  if (index >= builtIns && (!m || !m->dir[0])) return;
+  auto activity = index < builtIns ? APPS[builtIn[index]].create(renderer, mappedInput)
+                                   : makeUniqueNoThrow<WasmAppActivity>(renderer, mappedInput, *m);
   if (!activity) {
     LOG_ERR("HUB", "OOM: app %d", index);
     return;
@@ -128,9 +171,18 @@ void PocketHubActivity::loop() {
   if (mappedInput.wasReleased(Button::Down)) delta = COLUMNS;
   if (mappedInput.wasReleased(Button::Up)) delta = -COLUMNS;
   if (delta == 0) return;
+  int newPage;
   {
     RenderLock lock;
     move(delta);
+    newPage = selected / pageSize();
+  }
+  if (newPage != page) {
+    // Read the card without the render lock, then swap the page in.
+    auto apps = loadPage(newPage);
+    RenderLock lock;
+    pageApps = std::move(apps);
+    page = newPage;
   }
   requestUpdate();
 }
@@ -143,7 +195,7 @@ void PocketHubActivity::drawCell(const int index, const int x, const int y, cons
   if (on) renderer.fillRoundedRect(x, y, w, h, 18, Color::Black);
   constexpr int ICON = 64;
   const int ix = x + (w - ICON) / 2, iy = y + 14;
-  const AppManifest* m = index >= builtIns ? &sdkApps[index - builtIns] : nullptr;
+  const AppManifest* m = sdkApp(index);
   if (m && m->hasIcon) {
     constexpr int N = AppManifest::ICON_SIZE, SCALE = ICON / N;
     for (int r = 0; r < N; ++r) {
@@ -177,32 +229,28 @@ void PocketHubActivity::drawCell(const int index, const int x, const int y, cons
 void PocketHubActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int pageW = renderer.getScreenWidth(), pageH = renderer.getScreenHeight();
+  const int pageW = renderer.getScreenWidth();
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageW, metrics.headerHeight}, tr(STR_POCKET_HUB), nullptr);
 
-  constexpr int SIDE = 16, GAP = 10;
-  const int top = metrics.topPadding + metrics.headerHeight + 14;
-  const int bottom = pageH - metrics.buttonHintsHeight - 8;
+  constexpr int SIDE = 16, GAP = GRID_GAP;
+  const int top = gridTop();
   const int cellW = (pageW - 2 * SIDE - (COLUMNS - 1) * GAP) / COLUMNS;
-  const int cellH = 14 + 64 + 10 + 2 * renderer.getLineHeight(UI_12_FONT_ID) + 12;
-  const int visibleRows = std::max(1, (bottom - top + GAP) / (cellH + GAP));
-  const int row = selected / COLUMNS;
-  if (row < firstRow) firstRow = row;
-  if (row >= firstRow + visibleRows) firstRow = row - visibleRows + 1;
+  const int cellH = cellHeight(renderer);
 
   const int n = count();
-  for (int i = firstRow * COLUMNS; i < n && i < (firstRow + visibleRows) * COLUMNS; ++i) {
-    const int r = i / COLUMNS - firstRow, c = i % COLUMNS;
+  const int first = page * pageSize();
+  for (int i = first; i < n && i < first + pageSize(); ++i) {
+    const int r = (i - first) / COLUMNS, c = i % COLUMNS;
     drawCell(i, SIDE + c * (cellW + GAP), top + r * (cellH + GAP), cellW, cellH);
   }
-  // More rows above or below: a small triangle in the margin.
+  // More pages above or below: a small triangle in the margin.
   const int cx = pageW / 2;
-  if (firstRow > 0) {
+  if (page > 0) {
     const int xs[3] = {cx - 8, cx + 8, cx}, ys[3] = {top - 4, top - 4, top - 12};
     renderer.fillPolygon(xs, ys, 3, true);
   }
-  if ((firstRow + visibleRows) * COLUMNS < n) {
-    const int y = top + visibleRows * (cellH + GAP) - GAP + 4;
+  if (first + pageSize() < n) {
+    const int y = top + rowsPerPage * (cellH + GAP) - GAP + 4;
     const int xs[3] = {cx - 8, cx + 8, cx}, ys[3] = {y, y, y + 8};
     renderer.fillPolygon(xs, ys, 3, true);
   }
