@@ -1,0 +1,25 @@
+# Forgejo: host tests on the homelab build runner (label docker). Same commands as the "Host tests"
+# job of .github/workflows/personal.yml.
+name: tests
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md", "server/**"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md", "server/**"]
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build tools
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends cmake ninja-build libexpat1-dev >/dev/null
+      - name: Build and run
+        run: |
+          cmake -S test -B build/test -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/test
+          ctest --test-dir build/test --output-on-failure -j "$(nproc)"

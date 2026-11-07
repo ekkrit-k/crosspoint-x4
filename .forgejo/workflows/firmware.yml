@@ -1,0 +1,78 @@
+# Forgejo: the three firmware images, and on a tag like 2.0.0-th.4 the release with them and the notes
+# in docs/personal/releases/<tag>.md. One job builds all three in turn (the runner takes one job at a
+# time); the docker volume pio-cache keeps the PlatformIO toolchains between runs.
+name: firmware
+on:
+  push:
+    tags: ['*-th.*']
+  workflow_dispatch:
+
+jobs:
+  firmware:
+    runs-on: docker
+    container:
+      image: node:22-bookworm
+      volumes:
+        - pio-cache:/root/.platformio
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install PlatformIO (pioarduino 6.1.19, pins as in personal.yml)
+        run: |
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends python3-venv jq >/dev/null
+          python3 -m venv /opt/pio && . /opt/pio/bin/activate
+          pip install -q uv
+          uv pip install -q -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+          uv pip install -q -U "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" \
+            "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" \
+            "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
+            "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
+          echo /opt/pio/bin >> "$GITHUB_PATH"
+
+      - name: Read the version
+        id: version
+        run: |
+          v=$(sed -n 's/^version = //p' platformio.personal.ini | head -1)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ] && [ "${GITHUB_REF#refs/tags/}" != "$v" ]; then
+            echo "tag ${GITHUB_REF#refs/tags/} does not match version $v in platformio.personal.ini"; exit 1
+          fi
+
+      - name: Build x4_th, x4pro_th, x4c_th
+        run: |
+          set -euo pipefail
+          for env in x4_th x4pro_th x4c_th; do
+            pio pkg install -e "$env" >/dev/null
+            uv pip install -q --python ~/.platformio/penv/bin/python "pioarduino==6.1.19"
+            pio run -e "$env" | tail -3
+            size=$(stat -c %s ".pio/build/$env/firmware.bin")
+            echo "$env firmware.bin: $size bytes ($((size * 1000 / 6553600 / 10)).$((size * 1000 / 6553600 % 10))% of the app slot)"
+          done
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          notes="docs/personal/releases/$TAG.md"
+          [ -f "$notes" ] || { echo "missing $notes (write the Thai + English notes before tagging)"; exit 1; }
+          # Relative links in the notes point into the repository.
+          sed "s#](\.\./#](${{ github.server_url }}/${{ github.repository }}/src/branch/main/docs/personal/#g" "$notes" > notes.md
+          printf '\n\nSHA-256:\n' >> notes.md
+          for pair in x4_th:x3-x4 x4pro_th:x4pro x4c_th:x4c; do
+            bin="crosspoint-$TAG-${pair#*:}.bin"
+            cp ".pio/build/${pair%%:*}/firmware.bin" "$bin"
+            printf -- '- `%s`: `%s`\n' "$bin" "$(sha256sum "$bin" | cut -d' ' -f1)" >> notes.md
+          done
+          id=$(jq -n --arg t "$TAG" --rawfile b notes.md '{tag_name:$t, name:$t, body:$b}' |
+            curl -sf -H "Authorization: token $TOKEN" -H "Content-Type: application/json" -d @- "$API/releases" | jq -r .id)
+          for bin in crosspoint-"$TAG"-*.bin; do
+            curl -sf -o /dev/null -H "Authorization: token $TOKEN" -F "attachment=@$bin" "$API/releases/$id/assets?name=$bin"
+          done
+          echo "release $TAG published"
