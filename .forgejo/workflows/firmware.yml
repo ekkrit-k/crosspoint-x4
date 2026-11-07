@@ -62,8 +62,8 @@ jobs:
           set -euo pipefail
           notes="docs/personal/releases/$TAG.md"
           [ -f "$notes" ] || { echo "missing $notes (write the Thai + English notes before tagging)"; exit 1; }
-          # Relative links in the notes point into the repository.
-          sed "s#](\.\./#](${{ github.server_url }}/${{ github.repository }}/src/branch/main/docs/personal/#g" "$notes" > notes.md
+          # Relative links in the notes point into the repository (public URL: server_url is the runner's internal one).
+          sed "s#](\.\./#](https://git.ekkrit.xyz/${{ github.repository }}/src/branch/main/docs/personal/#g" "$notes" > notes.md
           printf '\n\nSHA-256:\n' >> notes.md
           for pair in x4_th:x3-x4 x4pro_th:x4pro x4c_th:x4c; do
             bin="crosspoint-$TAG-${pair#*:}.bin"
