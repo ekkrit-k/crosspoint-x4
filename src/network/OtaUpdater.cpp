@@ -25,12 +25,26 @@
 #endif
 
 namespace {
-constexpr char latestReleaseUrl[] = CROSSPOINT_RELEASES_API;
+// PERSONAL-HOOK(ota): an optional second source, tried when the first cannot be read.
+constexpr const char* releaseApis[] = {
+    CROSSPOINT_RELEASES_API,
+#ifdef CROSSPOINT_RELEASES_API_FALLBACK
+    CROSSPOINT_RELEASES_API_FALLBACK,
+#endif
+};
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   LOG_DBG("OTA", "Checking for update (current: %s)", CROSSPOINT_VERSION);
+  OtaUpdaterError result = HTTP_ERROR;
+  for (const char* api : releaseApis) {
+    result = checkRelease(api);
+    if (result != HTTP_ERROR && result != JSON_PARSE_ERROR) break;
+  }
+  return result;
+}
 
+OtaUpdater::OtaUpdaterError OtaUpdater::checkRelease(const char* releasesApi) {
   // Stream the ~32KB release JSON straight into the parser as it arrives.
   // Buffering the whole body in a std::string would add a growing allocation
   // on top of the TLS session's heap during the fetch; with -fno-exceptions an
@@ -54,7 +68,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   }
   char assetName[48] = {};
   bool assetNameSet = false;
-  const bool ok = HttpDownloader::fetchUrl(latestReleaseUrl, [&](const uint8_t* data, size_t len) {
+  const bool ok = HttpDownloader::fetchUrl(releasesApi, [&](const uint8_t* data, size_t len) {
     size_t offset = 0;
     while (!assetNameSet && offset < len) {
       releaseParser.feed(reinterpret_cast<const char*>(data + offset), 1);
@@ -69,7 +83,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
     return true;
   });
   if (!ok) {
-    LOG_ERR("OTA", "Release check fetch failed");
+    LOG_ERR("OTA", "Release check fetch failed: %s", releasesApi);
     return HTTP_ERROR;
   }
 

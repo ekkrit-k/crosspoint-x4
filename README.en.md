@@ -38,7 +38,7 @@ proper Thai reading and a home screen built around the book cover.
 - **Apps (Pocket Hub).** The home "Apps" tile opens a grid of apps: 2048, Minesweeper, Nonogram, Tarot
   (with the Rider-Waite-Smith 1909 cards), Flashcards, Reading stats and Dashboard. Apps are WebAssembly
   on the card, installed without reflashing: get them from
-  [x4-pocket-apps](https://github.com/AKKatung159/x4-pocket-apps) or write your own with the Pocket SDK
+  [x4-pocket-apps](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps) or write your own with the Pocket SDK
   ([guide](docs/personal/pocket-apps/README.md)).
 
 <p align="center">
@@ -59,7 +59,7 @@ proper Thai reading and a home screen built around the book cover.
 
 ## Install
 
-Download the latest file from [Releases](https://github.com/AKKatung159/crosspoint-x4/releases):
+Download the latest file from [Releases](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4/releases):
 `crosspoint-…-x3-x4.bin` for the X4, `crosspoint-…-x4pro.bin` for the X4 Pro, or `crosspoint-…-x4c.bin` for the X4 Classic. Flash it with the
 [CrossPoint web flasher](https://crosspointreader.com/#flash-tools) (pick your device, then
 **Custom .bin**). Then pick **Settings → System → Language → ไทย**. (The X4 Pro build is tested in the

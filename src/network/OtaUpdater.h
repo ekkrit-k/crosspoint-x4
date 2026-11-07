@@ -35,4 +35,7 @@ class OtaUpdater {
   const std::string& getLatestVersion() const;
   OtaUpdaterError checkForUpdate();
   OtaUpdaterError installUpdate(ProgressCallback onProgress = nullptr, void* ctx = nullptr);
+
+ private:
+  OtaUpdaterError checkRelease(const char* releasesApi);
 };

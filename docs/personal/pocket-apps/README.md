@@ -24,7 +24,7 @@
 
 ## ติดตั้งแอป SDK
 
-ดาวน์โหลดไฟล์ `.xpa` จาก [x4-pocket-apps releases](https://github.com/AKKatung159/x4-pocket-apps/releases)
+ดาวน์โหลดไฟล์ `.xpa` จาก [x4-pocket-apps releases](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps/releases)
 แล้วแตกไฟล์ (เป็น zip) ลง `/apps/` บนการ์ด จะได้ `/apps/<id>/` ที่มี `manifest.json`, `app.wasm`, `icon.bmp`
 และข้อมูลของแอป (เช่นรูปไพ่ทาโรต์ 78 ใบ) X4 ไม่มีโหมด USB drive ถ้าไม่ถอดการ์ดมาเสียบคอม ให้ใช้ถ่ายโอนไฟล์ผ่าน Wi-Fi
 (เว็บของเครื่องไม่เขียนทับไฟล์เดิม ต้องลบก่อน)
@@ -73,7 +73,7 @@ its own save (`sdk-<id>.sav`). Every app saves on exit (Back or sleep) to `/.cro
 alternating CRC-checked slots.
 
 **Installing SDK apps.** Unzip a `.xpa` from the
-[x4-pocket-apps releases](https://github.com/AKKatung159/x4-pocket-apps/releases) into `/apps/` on the card.
+[x4-pocket-apps releases](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps/releases) into `/apps/` on the card.
 The X4 has no USB drive mode; without a card reader use the Wi-Fi file transfer, which does not overwrite
 existing files.
 
