@@ -25,8 +25,8 @@ struct AppManifest {
   bool hasIcon = false;
 
   // Reads and validates <dir>/manifest.json; logs and returns false when it is
-  // missing, malformed, or asks for a newer SDK.
-  bool load(const char* folder);
+  // missing, malformed, or asks for a newer SDK. withIcon = false skips the icon file.
+  bool load(const char* folder, bool withIcon = true);
   // The name in the UI language, falling back to English.
   const char* name() const;
 };
