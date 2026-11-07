@@ -1,3 +1,4 @@
 .pytest_cache
-tests
 __pycache__
+tests/_out
+tests/_data
