@@ -7,7 +7,7 @@ Each time the X4 goes to sleep it uploads its reading stats and shows the image 
 ```bash
 docker run -d --name x4-hub -p 8771:8000 -v x4hub-data:/data \
   -e TZ=Asia/Bangkok -e WEATHER_LAT=13.7563 -e WEATHER_LON=100.5018 -e WEATHER_PLACE=กรุงเทพฯ \
-  ghcr.io/akkatung159/x4-hub:latest
+  git.ekkrit.xyz/akkatung159/x4-hub:latest
 ```
 
 Then open `http://<server>:8771/dashboard`.
@@ -58,10 +58,12 @@ Optional settings: `GATUS_URL`, `EPUB_URL` (data sources), `X4_TOKEN` (require h
 ## Development
 
 ```bash
-pip install -r requirements.txt pytest && python -m playwright install chromium
+pip install -r requirements.txt pytest
+# Any Chrome/Chromium with headless mode works; the image uses chrome-headless-shell from Chrome for Testing.
+export CHROME_BIN=/path/to/chrome-headless-shell
 DATA_DIR=./data uvicorn x4hub.app:app --port 8771
-pytest -q tests
+pytest -q tests                     # or, in the image itself: docker build --target test .
 ```
 
-CI (`.github/workflows/personal.yml`) runs the tests, keeps sample renders as an artifact, and on `main`
-publishes `ghcr.io/akkatung159/x4-hub` (`latest` and `sha-<short>`).
+CI (`.forgejo/workflows/x4-hub.yml`) runs the tests inside the image (`--target test`) and publishes
+`git.ekkrit.xyz/akkatung159/x4-hub` (`latest` and `sha-<short>`) when `server/` changes on `main`.

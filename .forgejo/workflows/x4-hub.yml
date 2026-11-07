@@ -1,5 +1,5 @@
 # Forgejo: the x4-hub image (server/) on every push to main that touches server/. Builds with the
-# apps VM's docker, checks size and rendering inside the image (as personal.yml did), then pushes
+# apps VM's docker, runs the tests inside the image (--target test), checks size and rendering, then pushes
 # git.ekkrit.xyz/akkatung159/x4-hub (:latest and :sha-<short>) over 127.0.0.1:3040: its biggest
 # layer does not fit through the Cloudflare tunnel. Pin the printed digest in homelab's
 # stacks/x4-hub/compose.yaml to deploy it.
@@ -20,6 +20,7 @@ jobs:
       - name: Build and check
         run: |
           set -euo pipefail
+          docker build -q --target test server >/dev/null && echo "tests inside the image: ok"
           docker build -q -t x4-hub:ci server
           size=$(docker image inspect x4-hub:ci --format '{{.Size}}')
           echo "x4-hub image: $((size / 1048576)) MB"
@@ -30,6 +31,7 @@ jobs:
           assert im.size == (480, 800), im.size
           print('render inside the image: ok')"
       - name: Push
+        if: github.ref == 'refs/heads/main'   # a run on another branch only builds and tests
         env:
           TOKEN: ${{ secrets.REGISTRY_TOKEN }}
         run: |
