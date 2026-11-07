@@ -32,7 +32,7 @@
 - **ถนอมการ์ดและแบต** บันทึกตำแหน่งที่อ่านทุก 5 หน้า และไฟล์ XTC อ่านตรงจากการ์ด
 - **แอป (Pocket Hub)** ปุ่ม "แอป" บนหน้าหลักเปิดตารางแอป: 2048, เกมกู้ระเบิด, โนโนแกรม, ไพ่ทาโรต์
   (รูปไพ่ Rider-Waite-Smith 1909), แฟลชการ์ด, สถิติการอ่าน และแดชบอร์ด แอปเป็น WebAssembly บนการ์ด
-  ติดตั้งเพิ่มได้โดยไม่ต้องแฟลชใหม่ ดาวน์โหลดได้จาก [x4-pocket-apps](https://github.com/AKKatung159/x4-pocket-apps)
+  ติดตั้งเพิ่มได้โดยไม่ต้องแฟลชใหม่ ดาวน์โหลดได้จาก [x4-pocket-apps](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps)
   หรือเขียนเองด้วย Pocket SDK ([คู่มือ](docs/personal/pocket-apps/README.md))
 
 <p align="center">
@@ -53,7 +53,7 @@
 
 ## ติดตั้ง
 
-ดาวน์โหลดไฟล์ตัวล่าสุดจาก [Releases](https://github.com/AKKatung159/crosspoint-x4/releases):
+ดาวน์โหลดไฟล์ตัวล่าสุดจาก [Releases](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4/releases):
 `crosspoint-…-x3-x4.bin` สำหรับ X4, `crosspoint-…-x4pro.bin` สำหรับ X4 Pro หรือ `crosspoint-…-x4c.bin` สำหรับ X4 Classic แล้วแฟลชผ่าน
 [CrossPoint web flasher](https://crosspointreader.com/#flash-tools)
 (เลือกรุ่นเครื่อง → **Custom .bin**) จากนั้นไปที่ **Settings → System → Language → ไทย**

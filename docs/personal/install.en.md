@@ -5,7 +5,7 @@
 Back to the [README](../../README.en.md).
 
 Download the file for your model from this repo's
-[Releases](https://github.com/AKKatung159/crosspoint-x4/releases), or build it ([development.md](development.md)):
+[Releases](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4/releases), or build it ([development.md](development.md)):
 
 | Device | File | Chip |
 | --- | --- | --- |

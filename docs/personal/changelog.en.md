@@ -234,7 +234,7 @@ PSRAM). It has not been tested on a real device yet.
 - **Pocket SDK.** WebAssembly apps (wasm3) in `/apps/<name>/` on the card: `manifest.json`, `app.wasm`,
   `icon.bmp` (32x32, 1-bit) and the app's data, installed by unzipping a `.xpa`, no reflashing. An SDK app
   whose id matches a built-in one replaces it in the grid. The full set is in
-  [x4-pocket-apps](https://github.com/AKKatung159/x4-pocket-apps) (Tarot ships all 78 Rider-Waite-Smith 1909
+  [x4-pocket-apps](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps) (Tarot ships all 78 Rider-Waite-Smith 1909
   cards and turns reversed ones upside down). The API is `sdk/include/x4.h` (v2: folder listing, TSV row
   index, 180° images, reading stats, the dashboard image and a Wi-Fi update). A per-call gas budget stops
   runaway apps; each app gets at most 32 KB of memory and returns all of it on exit.

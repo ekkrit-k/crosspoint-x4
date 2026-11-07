@@ -82,7 +82,7 @@ Every change outside `lib/Thai` is tagged `THAI-HOOK(<name>)` or
 | `sans-only` (PERSONAL) | `CrossPointSettings.cpp` | A stored `fontFamily` 0 from 1.6.5-th.x (which always drew Noto Sans) stays Sans instead of moving to the SD NotoSerif |
 | `stats` (PERSONAL) | `ReaderActivity.*`, `src/ReadingStats.*` | Reading sessions and pages for the stats app |
 | `PERSONAL` | `platformio.ini` | `extra_configs` also loads `platformio.personal.ini` (this fork's `x4_th`, `x4pro_th` and `x4c_th` envs) |
-| `PERSONAL` / `ota` | `src/network/OtaUpdater.cpp` | Release URL is overridable (`CROSSPOINT_RELEASES_API`), so OTA never swaps this build for stock upstream; `-th.N` decides between builds on the same upstream base |
+| `PERSONAL` / `ota` | `src/network/OtaUpdater.cpp` | Release URL is overridable (`CROSSPOINT_RELEASES_API`, plus an optional `CROSSPOINT_RELEASES_API_FALLBACK` tried when the first cannot be read), so OTA never swaps this build for stock upstream; `-th.N` decides between builds on the same upstream base |
 
 Other additions outside `lib/Thai`: `lib/I18n/translations/thai.yaml` (picked up
 automatically by `scripts/gen_i18n.py`), `test/thai/` plus one

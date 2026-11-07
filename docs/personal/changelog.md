@@ -109,7 +109,7 @@ X4 Pro เทสบน emulator (eink-qemu 0.8.1, machine `x4pro`) เท่า�
 - **Pocket SDK** แอป WebAssembly (wasm3) ใน `/apps/<ชื่อ>/` บนการ์ด: `manifest.json`, `app.wasm`,
   `icon.bmp` (32×32 1 บิต) และข้อมูลของแอป ติดตั้งด้วยการแตกไฟล์ `.xpa` ไม่ต้องแฟลชใหม่
   แอป SDK ที่ id ตรงกับแอปในเครื่องจะแสดงแทน แอปทั้งชุดอยู่ใน
-  [x4-pocket-apps](https://github.com/AKKatung159/x4-pocket-apps) (ไพ่ทาโรต์มีรูป Rider-Waite-Smith 1909
+  [x4-pocket-apps](https://git.ekkrit.xyz/AKKatung159/x4-pocket-apps) (ไพ่ทาโรต์มีรูป Rider-Waite-Smith 1909
   ครบ 78 ใบ ไพ่กลับหัวหมุนรูปจริง) API อยู่ใน `sdk/include/x4.h` (v2: รายชื่อไฟล์ ดัชนีแถว TSV
   รูปหมุน 180° สถิติการอ่าน ภาพแดชบอร์ดและการอัปเดตผ่าน Wi-Fi) แอปที่ทำงานไม่หยุดถูกตัดด้วยงบ gas
   ต่อการเรียก แต่ละแอปใช้หน่วยความจำได้ไม่เกิน 32 KB และคืนครบเมื่อออก

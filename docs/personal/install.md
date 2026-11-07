@@ -4,7 +4,7 @@
 
 กลับไปที่ [README](../../README.md)
 
-ดาวน์โหลดไฟล์ของรุ่นตัวเองจากหน้า [Releases](https://github.com/AKKatung159/crosspoint-x4/releases)
+ดาวน์โหลดไฟล์ของรุ่นตัวเองจากหน้า [Releases](https://git.ekkrit.xyz/AKKatung159/crosspoint-x4/releases)
 ของ repo นี้ หรือ build เอง ([development.md](development.md)):
 
 | เครื่อง | ไฟล์ | ชิป |
