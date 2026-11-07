@@ -16,6 +16,7 @@ import queue
 import re
 import select
 import subprocess
+import tempfile
 import threading
 import time
 from concurrent.futures import Future
@@ -47,6 +48,7 @@ class _Chrome:
     """chrome-headless-shell with the DevTools protocol on fds 3 (in) and 4 (out)."""
 
     def __init__(self) -> None:
+        self._log = tempfile.TemporaryFile()  # chrome's stderr, quoted when it dies
         to_chrome, self._out = os.pipe()
         self._in, from_chrome = os.pipe()
         # sh puts the pipe ends on fds 3 and 4, where --remote-debugging-pipe expects them.
@@ -54,7 +56,7 @@ class _Chrome:
             ["sh", "-c", f'exec "$0" "$@" 3<&{to_chrome} 4>&{from_chrome} {to_chrome}<&- {from_chrome}>&-',
              CHROME, *CHROME_ARGS, "about:blank"],
             pass_fds=(to_chrome, from_chrome), stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=self._log)
         os.close(to_chrome)
         os.close(from_chrome)
         self._buf = b""
@@ -68,6 +70,7 @@ class _Chrome:
         self.proc.wait()
         os.close(self._in)
         os.close(self._out)
+        self._log.close()
 
     def _message(self, deadline: float) -> dict:
         while b"\0" not in self._buf:
@@ -76,7 +79,9 @@ class _Chrome:
                 raise TimeoutError("chrome did not answer")
             chunk = os.read(self._in, 1 << 20)
             if not chunk:
-                raise RuntimeError("chrome exited")
+                self._log.seek(0)
+                tail = self._log.read()[-600:].decode(errors="replace").strip()
+                raise RuntimeError(f"chrome exited: {tail or 'no output'}")
             self._buf += chunk
         raw, self._buf = self._buf.split(b"\0", 1)
         return json.loads(raw)

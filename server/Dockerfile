@@ -26,6 +26,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libdbus-1-3 libxshmfence1 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=chrome /opt/chrome /opt/chrome
+# Fail the build, listing them, if the shell needs a library the image lacks.
+RUN ! ldd /opt/chrome/chrome-headless-shell | grep "not found"
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
