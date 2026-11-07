@@ -51,12 +51,13 @@ class _Chrome:
         self._log = tempfile.TemporaryFile()  # chrome's stderr, quoted when it dies
         to_chrome, self._out = os.pipe()
         self._in, from_chrome = os.pipe()
-        # sh puts the pipe ends on fds 3 and 4, where --remote-debugging-pipe expects them.
+        def to_fds_3_and_4() -> None:  # in the child, before exec: where --remote-debugging-pipe looks
+            os.dup2(to_chrome, 3)
+            os.dup2(from_chrome, 4)
+
         self.proc = subprocess.Popen(
-            ["sh", "-c", f'exec "$0" "$@" 3<&{to_chrome} 4>&{from_chrome} {to_chrome}<&- {from_chrome}>&-',
-             CHROME, *CHROME_ARGS, "about:blank"],
-            pass_fds=(to_chrome, from_chrome), stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=self._log)
+            [CHROME, *CHROME_ARGS, "about:blank"], pass_fds=(3, 4), preexec_fn=to_fds_3_and_4,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self._log)
         os.close(to_chrome)
         os.close(from_chrome)
         self._buf = b""
