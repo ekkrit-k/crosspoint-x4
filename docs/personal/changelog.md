@@ -5,6 +5,14 @@
 รายละเอียดเพิ่มเติมจาก [README](../../README.md) ส่วนการออกแบบโค้ดภาษาไทย และทุกจุดที่แก้ไฟล์ของต้นฉบับ
 อยู่ใน [lib/Thai/README.md](../../lib/Thai/README.md) (ภาษาอังกฤษ)
 
+## 2.0.0-th.3: ย้ายมา git.ekkrit.xyz และหน้าแอปแบ่งหน้า
+
+- **OTA อ่าน release จาก Forgejo ที่ git.ekkrit.xyz** (`CROSSPOINT_RELEASES_API`) ถ้าอ่านไม่ได้จะลอง
+  `CROSSPOINT_RELEASES_API_FALLBACK` (GitHub) ต่อ เพราะ GitHub ระงับบัญชีของ fork เมื่อ 2026-11-06
+  เครื่องที่ลง th.2 หรือเก่ากว่าต้องแฟลชเองหนึ่งครั้ง ([release note](releases/2.0.0-th.3.md))
+- **หน้าแอปแบ่งหน้า:** สแกนเก็บแค่ชื่อโฟลเดอร์และชื่อที่ใช้เรียง แอปละ 64 B (สูงสุด 64 แอป) โหลด manifest
+  กับไอคอนเฉพาะหน้าที่แสดง เดิมเก็บ manifest เต็มทุกตัวและหยุดที่ 16 แอป
+
 ## 2.0.0-th.2: ฟอนต์ในเครื่องครบตาม 2.0
 
 - **ไฟล์ SarabunTH อยู่ใน repo แล้ว** (`lib/EpdFont/builtinFonts/source/SarabunTH/`, Sarabun จาก CrosspointTH +

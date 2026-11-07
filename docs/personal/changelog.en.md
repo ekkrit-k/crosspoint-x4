@@ -119,6 +119,14 @@ reading with Sans only.
 - **Fixes:** OTA compares `-th.N`; six home tiles keep their labels.
 - **CI:** `.github/workflows/personal.yml` tests and builds every push; a `*-th.*` tag publishes the release.
 
+## 2.0.0-th.3: moved to git.ekkrit.xyz, paged Apps page
+
+- **OTA reads releases from Forgejo at git.ekkrit.xyz** (`CROSSPOINT_RELEASES_API`) and tries
+  `CROSSPOINT_RELEASES_API_FALLBACK` (GitHub) when the first cannot be read: GitHub suspended the fork's account on
+  2026-11-06. Devices on th.2 or older must flash once by hand ([release note](releases/2.0.0-th.3.md)).
+- **Paged Apps page:** the scan keeps only each app's folder and sort key, 64 B per app (up to 64 apps), and loads
+  manifests and icons for the shown page only. It used to keep every full manifest and stop at 16 apps.
+
 ## 2.0.0-th.2: built-in fonts match 2.0
 
 - **The SarabunTH sources are in the repository** (`lib/EpdFont/builtinFonts/source/SarabunTH/`: Sarabun from
