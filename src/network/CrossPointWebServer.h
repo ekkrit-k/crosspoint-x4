@@ -96,7 +96,8 @@ class CrossPointWebServer {
   // Request handlers
   void handleRoot() const;
   void handleJszip() const;
-  void handlePdfXtc() const;  // PERSONAL-HOOK(pdf-xtc)
+  void handlePdfXtc() const;   // PERSONAL-HOOK(pdf-xtc)
+  void handlePdfEpub() const;  // PERSONAL-HOOK(pdf-epub)
   void handleNotFound() const;
   void handleStatus() const;
   void handleFileList() const;

@@ -163,6 +163,13 @@ The converter itself (`src/network/html/personal/pdfxtc.js`) runs in any page th
 next to a PDF (`python3 -m http.server`) is enough to check page and chapter counts against
 Epub-Translate's Python converter on the same file.
 
+`pdfepub.js` (PDF -> EPUB) loads the same way next to `pdfxtc.js` (it takes pdf.js from it) and exposes
+`window.PdfEpub.convert(file, { text: "auto" | "ocr" })`. The OCR part is a port of iApp's
+`runtime/line_engine.py`: to check a change, read the same page PNGs with the Python runtime and in Chromium and
+compare the text (the port and the Python agreed within 0.1% CER on the test book). Through the emulator's web
+server, block every host but the device (Playwright `page.route`) to test the offline copies in `/pdfjs/` and
+`/ocr/`.
+
 ## Releasing
 
 `.github/workflows/personal.yml` runs the host tests and builds `x4_th`, `x4pro_th` and `x4c_th` on every

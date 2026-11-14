@@ -119,6 +119,24 @@ reading with Sans only.
 - **Fixes:** OTA compares `-th.N`; six home tiles keep their labels.
 - **CI:** `.github/workflows/personal.yml` tests and builds every push; a `*-th.*` tag publishes the release.
 
+## Unreleased: PDF to EPUB (real text, Thai OCR) in the browser
+
+- **PDF -> EPUB before upload** (`src/network/html/personal/pdfepub.js`, hook `pdf-epub`): the upload dialog's
+  "Output: EPUB (text)" replaces XTC. Pages with a clean text layer use that text; scanned pages are read by iApp's
+  [OpenThai2.0-OCR-Text](https://huggingface.co/iapp/OpenThai2.0-OCR-Text) (ONNX, Apache-2.0) on onnxruntime-web,
+  its `runtime/line_engine.py` ported to JavaScript (page orientation and deskew not ported). Repeated running
+  headers/footers (matched allowing for OCR misreads) and page numbers are dropped; paragraphs come from indents, gaps and short last lines, across
+  pages; chapters from a big centred line, or a page whose text starts low with its chapter number read on its own;
+  picture pages become JPEGs, a picture first page the cover. Output: EPUB 3 with a toc.ncx.
+- onnxruntime-web 1.31.1 from jsDelivr and the models from Hugging Face (pinned revision); the first time they are
+  saved gzipped to `/ocr/` on the card (~7.6 MB) for offline use. pdf.js is shared with PDF -> XTC.
+- **On a 221-page Thai book (printed from Word):** OCR of the whole book has a 0.96% character error rate against
+  its text layer, with the cover and chapters 1-11 found; ~2.7 s a page on 2 CPU cores (the device's pages run one
+  thread). Auto mode uses the text layer: 0% CER.
+- Device cost: `/js/pdfepub.js`, 18.7 KB gzipped in flash; no RAM.
+- Tested in eink-qemu (x4) with the device web server reached from Chrome: converted, uploaded over WebSocket,
+  opened and read on the device; offline (internet blocked) pdf.js and the OCR engine load from the card.
+
 ## 2.0.0-th.3: moved to git.ekkrit.xyz, paged Apps page
 
 - **OTA reads releases from Forgejo at git.ekkrit.xyz** (`CROSSPOINT_RELEASES_API`) and tries

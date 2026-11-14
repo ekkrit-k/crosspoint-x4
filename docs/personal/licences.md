@@ -9,6 +9,8 @@ Back to the README: [ไทย](../../README.md) · [English](../../README.en.md
 | [kocha01/crosspoint-halo2-custom](https://github.com/kocha01/crosspoint-halo2-custom) v2.2.15 | MIT | ideas only: the DP word-break objective and syllable-aware fallback (reimplemented) |
 | [PyThaiNLP](https://github.com/PyThaiNLP/pythainlp) `words_th.txt` | CC0-1.0 | the Thai dictionary |
 | [Sarabun](https://github.com/cadsondemak/Sarabun) | SIL OFL 1.1 | Thai glyphs in the built-in fonts; committed as `SarabunTH-*.ttf`, modified (PUA cmap entries added by `scripts/thai/thai_pua_patch.py`) (`lib/EpdFont/builtinFonts/source/SarabunTH/OFL.txt`) |
+| [iapp/OpenThai2.0-OCR-Text](https://huggingface.co/iapp/OpenThai2.0-OCR-Text) (detector from PaddlePaddle PP-OCRv6) | Apache-2.0 | PDF -> EPUB OCR: the models are downloaded by the browser, not shipped; `runtime/line_engine.py` and `thai_norm.py` ported to JavaScript in `src/network/html/personal/pdfepub.js` |
+| [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.31.1 | MIT | runs the OCR models in the browser (downloaded from jsDelivr, not shipped) |
 
 `crosspoint-thai-wordcut` is binary-only and is not used. CrosspointTH's
 dictionary (libthai, LGPL-2.1) is not used either.

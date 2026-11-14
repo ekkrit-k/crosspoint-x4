@@ -6,6 +6,7 @@
   <title>Files - CrossPoint Reader</title>
   <script src="/js/jszip.min.js"></script>
   <script src="/js/pdfxtc.js" defer></script><!-- PERSONAL-HOOK(pdf-xtc) -->
+  <script src="/js/pdfepub.js" defer></script><!-- PERSONAL-HOOK(pdf-epub) -->
   <style>
     /* Shared presentation for SD-card plugins mounted in the File Manager.
        Plugin markup stays portable; the host page owns its visual treatment. */
@@ -1654,10 +1655,35 @@
         <div class="convert-row">
           <label class="convert-checkbox">
             <input type="checkbox" id="pdfToXtc" checked>
-            <span>Convert PDF to XTC</span>
+            <span>Convert PDF</span>
           </label>
         </div>
+        <!-- PERSONAL-HOOK(pdf-epub): EPUB output (html/personal/pdfepub.js) -->
         <div class="advanced-setting-row">
+          <div class="setting-label" style="flex-shrink:1;min-width:0;">
+            <div class="setting-title">Output</div>
+            <div class="setting-desc">XTC: the pages as pictures. EPUB: real text (OCR for scans), reflows like any book</div>
+          </div>
+          <div class="setting-controls">
+            <select id="pdfOutput" style="max-width:170px;" onchange="updatePdfOutputRows()">
+              <option value="xtc" selected>XTC (pictures)</option>
+              <option value="epub">EPUB (text)</option>
+            </select>
+          </div>
+        </div>
+        <div class="advanced-setting-row pdf-epub-only" style="display:none;">
+          <div class="setting-label" style="flex-shrink:1;min-width:0;">
+            <div class="setting-title">Text</div>
+            <div class="setting-desc">Auto uses the PDF's own text where it has clean text, OCR elsewhere (Thai/English, ~3 s a page)</div>
+          </div>
+          <div class="setting-controls">
+            <select id="pdfEpubText" style="max-width:170px;">
+              <option value="auto" selected>Auto</option>
+              <option value="ocr">Always OCR</option>
+            </select>
+          </div>
+        </div>
+        <div class="advanced-setting-row pdf-xtc-only">
           <div class="setting-label" style="flex-shrink:1;min-width:0;">
             <div class="setting-title">Layout</div>
             <div class="setting-desc">Strips: read sideways, larger text. Max 3/4: fewer turns on big pages</div>
@@ -1671,7 +1697,7 @@
             </select>
           </div>
         </div>
-        <div class="advanced-setting-row">
+        <div class="advanced-setting-row pdf-xtc-only">
           <div class="setting-label" style="flex-shrink:1;min-width:0;">
             <div class="setting-title">Turn the device</div>
             <div class="setting-desc">Which way strips are rotated</div>
@@ -3396,6 +3422,13 @@
     }
   })();
 
+  // PERSONAL-HOOK(pdf-epub): the PDF rows that apply to the chosen output
+  function updatePdfOutputRows() {
+    const epub = document.getElementById('pdfOutput').value === 'epub';
+    document.querySelectorAll('.pdf-xtc-only').forEach((el) => { el.style.display = epub ? 'none' : ''; });
+    document.querySelectorAll('.pdf-epub-only').forEach((el) => { el.style.display = epub ? '' : 'none'; });
+  }
+
   function validateFile() {
     const fileInput = document.getElementById('fileInput');
     const uploadBtn = document.getElementById('uploadBtn');
@@ -3404,6 +3437,7 @@
     fileInput.classList.toggle('has-files', files.length > 0);
 
     // PERSONAL-HOOK(pdf-xtc)
+    updatePdfOutputRows();  // PERSONAL-HOOK(pdf-epub)
     document.getElementById('pdfXtcOptions').style.display =
         Array.from(files).some(f => f.name.toLowerCase().endsWith('.pdf')) ? 'block' : 'none';
 
@@ -5994,6 +6028,38 @@ async function uploadFile() {
     try {
       // PERSONAL-HOOK(pdf-xtc): PDF -> XTC in the browser (html/personal/pdfxtc.js); a long book becomes
       // several parts, uploaded one after another.
+      // PERSONAL-HOOK(pdf-epub): PDF -> EPUB in the browser (html/personal/pdfepub.js): the PDF's text, or OCR.
+      if (isPdf && document.getElementById('pdfToXtc').checked && document.getElementById('pdfOutput').value === 'epub') {
+        if (!window.PdfEpub) throw new Error('PDF converter did not load (/js/pdfepub.js)');
+        const pdfName = file.name;
+        progressFill.style.backgroundColor = '#9b59b6';
+        progressText.textContent = `Loading PDF converter for ${pdfName}...`;
+        const t0 = Date.now();
+        const book = await window.PdfEpub.convert(file, {
+          text: document.getElementById('pdfEpubText').value,
+          onStatus: (text) => { progressText.textContent = text; },
+        }, (done, total, n) => {
+          progressFill.style.width = Math.round((done / total) * 50) + '%';
+          const left = done < total ? `, about ${Math.ceil(((Date.now() - t0) / done) * (total - done) / 60000)} min left` : '';
+          progressText.textContent = `Converting ${pdfName} to EPUB: page ${done}/${total} (${n.ocr} by OCR${left})`;
+        }, () => operationCancelled);
+        conversionSucceeded = true;
+        progressFill.style.backgroundColor = '#27ae60';
+        file = new File([book.blob], reserveAvailableUploadFilename(book.name, usedFileNames), { type: 'application/epub+zip' });
+        try {
+          if (useWebSocket) await uploadFileWebSocket(file, onProgress, null, null);
+          else await uploadFileHTTP(file, onProgress, null, null);
+        } catch (wsError) {
+          if (!useWebSocket || wsError.message !== 'WebSocket connection failed') throw wsError;
+          useWebSocket = false;
+          await uploadFileHTTP(file, onProgress, null, null);
+        }
+        progressFill.style.width = '100%';
+        progressText.textContent = `Upload complete: ${file.name} (${book.chapters.length} chapters)`;
+        onComplete();
+        return;
+      }
+
       if (isPdf && document.getElementById('pdfToXtc').checked) {
         if (!window.PdfXtc) throw new Error('PDF converter did not load (/js/pdfxtc.js)');
         const pdfName = file.name;

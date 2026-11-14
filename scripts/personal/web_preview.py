@@ -49,8 +49,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, page(PAGES[path]), "text/html; charset=utf-8")
         if path in API and (FIX / f"{API[path]}.json").exists():
             return self._send(200, (FIX / f"{API[path]}.json").read_bytes(), "application/json")
-        if path == "/js/pdfxtc.js":
-            return self._send(200, (HTML / "personal" / "pdfxtc.js").read_bytes(), STATIC[".js"])
+        if path in ("/js/pdfxtc.js", "/js/pdfepub.js"):
+            return self._send(200, (HTML / "personal" / path.split("/")[-1]).read_bytes(), STATIC[".js"])
         static = HTML / path.lstrip("/")
         if path.startswith(("/assets/", "/js/")) and static.is_file() and static.suffix in STATIC:
             return self._send(200, static.read_bytes(), STATIC[static.suffix])
