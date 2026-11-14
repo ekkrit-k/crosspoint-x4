@@ -736,26 +736,37 @@
 
   // ---------------------------------------------------------------- layout
 
-  function headerKeys(pages) {
-    // Lines in the top/bottom 10 % whose text (digits aside) repeats on many pages: running header/footer.
-    const count = new Map();
-    const keyOf = (t) => t.replace(/[0-9๐-๙\s\W_]/g, "").toLowerCase();
-    for (const p of pages) {
-      const seen = new Set();
-      for (const l of p.lines) {
-        const e = ext(l.box), band = e.y1 < 0.1 * p.h ? "t" : e.y0 > 0.9 * p.h ? "b" : null;
-        if (!band) continue;
-        const k = band + keyOf(l.text);
-        if (k.length > 1 && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); }
-      }
+  // Edit distance at most a quarter of the longer string: the same running header read by OCR on two pages
+  // ("E-book]" / "fE-book]", "hotmail.com" / "hotmailcom") still matches.
+  function similar(a, b) {
+    if (!a || !b || Math.abs(a.length - b.length) > 0.25 * Math.max(a.length, b.length)) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] !== b[j - 1])));
+      prev = cur;
     }
-    const textPages = pages.filter((p) => p.lines.length).length;
-    const min = Math.max(3, 0.3 * textPages);
+    return prev[b.length] <= 0.25 * Math.max(a.length, b.length);
+  }
+
+  function headerKeys(pages) {
+    // Lines in the top/bottom 10 % whose text (digits aside) repeats on many pages, give or take a few misread
+    // characters: running header/footer.
+    const keyOf = (t) => t.replace(/[0-9๐-๙\s\W_]/g, "").toLowerCase();
+    const bandOf = (l, p) => { const e = ext(l.box); return e.y1 < 0.1 * p.h ? "t" : e.y0 > 0.9 * p.h ? "b" : null; };
+    const perPage = pages.map((p) => p.lines.map((l) => [bandOf(l, p), keyOf(l.text)]).filter(([b, k]) => b && k));
+    const least = Math.max(3, 0.3 * pages.filter((p) => p.lines.length).length);
+    const known = new Map();
+    const repeated = (b, k) => {
+      if (!known.has(b + k)) known.set(b + k, perPage.filter((c) => c.some(([cb, ck]) => cb === b && similar(k, ck))).length >= least);
+      return known.get(b + k);
+    };
     return { drop: (l, p) => {
-      const e = ext(l.box), band = e.y1 < 0.1 * p.h ? "t" : e.y0 > 0.9 * p.h ? "b" : null;
-      if (!band) return false;
+      const b = bandOf(l, p);
+      if (!b) return false;
       if (NUMBER.test(l.text.replace(/\s/g, ""))) return true; // page number
-      return (count.get(band + keyOf(l.text)) || 0) >= min;
+      const k = keyOf(l.text);
+      return !!k && repeated(b, k);
     } };
   }
 
@@ -786,7 +797,13 @@
     // by the line filter; or a page whose text starts well below the usual top with a lone mark centred
     // above it (the detector misses isolated digits: p.mark, read by markProbe). A page that starts low
     // with nothing readable above still opens a chapter, numbered in order.
-    const tops = pages.filter((p) => p.rows.length > 3).map((p) => p.rows[0].y0);
+    // where the page's text starts: its first row, past a short scrap in the top band (a page number the OCR
+    // misread, so the header filter kept it)
+    const bodyTop = (p) => {
+      const r = p.rows.find((q) => !(q.y1 < 0.1 * p.h && q.text.replace(/\s/g, "").length <= 4));
+      return r ? r.y0 : null;
+    };
+    const tops = pages.filter((p) => p.rows.length > 3).map(bodyTop).filter((t) => t !== null);
     const usualTop = pct(tops, 0.25); // most pages start at the top; chapter pages are the few that start low
     const title = (t) => (NUMBER.test(t.replace(/\s/g, "")) ? `บทที่ ${t.replace(/\s/g, "")}` : t);
     let counter = 0;
@@ -801,7 +818,7 @@
         p.rows = p.rows.filter((r) => !(r.y0 >= e.y0 - lineH / 2 && r.y1 <= e.y1 + lineH / 2));
         break;
       }
-      const low = p.rows.length > 0 && p.rows[0].y0 > usualTop + 1.8 * pitch;
+      const top = bodyTop(p), low = top !== null && top > usualTop + 1.8 * pitch;
       if (!p.chapter && low) {
         const t = (p.mark || "").trim();
         p.chapter = { title: NUMBER.test(t.replace(/\s/g, "")) || HEADING.test(t) ? title(t) : `บทที่ ${counter + 1}` };
