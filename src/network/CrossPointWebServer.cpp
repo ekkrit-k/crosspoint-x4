@@ -50,7 +50,8 @@
 #include "html/assets/iconsSvg.generated.h"
 #include "html/assets/webCss.generated.h"
 #include "html/js/jszip_minJs.generated.h"
-#include "html/personal/pdfxtcJs.generated.h"  // PERSONAL-HOOK(pdf-xtc)
+#include "html/personal/pdfepubJs.generated.h"  // PERSONAL-HOOK(pdf-epub)
+#include "html/personal/pdfxtcJs.generated.h"   // PERSONAL-HOOK(pdf-xtc)
 #include "util/BookCacheUtils.h"
 #include "util/DictionaryRegistry.h"
 #include "util/FirmwareIdentity.h"
@@ -205,7 +206,8 @@ void CrossPointWebServer::begin() {
   server->on("/", HTTP_GET, [this] { handleRoot(); });
   server->on("/files", HTTP_GET, [this] { handleFileList(); });
   server->on("/js/jszip.min.js", HTTP_GET, [this] { handleJszip(); });
-  server->on("/js/pdfxtc.js", HTTP_GET, [this] { handlePdfXtc(); });  // PERSONAL-HOOK(pdf-xtc)
+  server->on("/js/pdfxtc.js", HTTP_GET, [this] { handlePdfXtc(); });    // PERSONAL-HOOK(pdf-xtc)
+  server->on("/js/pdfepub.js", HTTP_GET, [this] { handlePdfEpub(); });  // PERSONAL-HOOK(pdf-epub)
 
   server->on("/assets/web.css", HTTP_GET,
              [this] { sendStaticContent(server.get(), webCss, sizeof(webCss), webCssETag, "text/css"); });
@@ -507,6 +509,11 @@ void CrossPointWebServer::handleJszip() const {
 // PERSONAL-HOOK(pdf-xtc): the browser-side PDF -> XTC converter (html/personal/pdfxtc.js).
 void CrossPointWebServer::handlePdfXtc() const {
   sendStaticContent(server.get(), pdfxtcJs, pdfxtcJsCompressedSize, pdfxtcJsETag, "application/javascript");
+}
+
+// PERSONAL-HOOK(pdf-epub): the browser-side PDF -> EPUB converter with OCR (html/personal/pdfepub.js).
+void CrossPointWebServer::handlePdfEpub() const {
+  sendStaticContent(server.get(), pdfepubJs, pdfepubJsCompressedSize, pdfepubJsETag, "application/javascript");
 }
 
 void CrossPointWebServer::handleNotFound() const {

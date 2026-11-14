@@ -5,6 +5,23 @@
 รายละเอียดเพิ่มเติมจาก [README](../../README.md) ส่วนการออกแบบโค้ดภาษาไทย และทุกจุดที่แก้ไฟล์ของต้นฉบับ
 อยู่ใน [lib/Thai/README.md](../../lib/Thai/README.md) (ภาษาอังกฤษ)
 
+## ยังไม่ออก release: แปลง PDF เป็น EPUB (ข้อความจริง, OCR ไทย) ในเบราว์เซอร์
+
+- **PDF → EPUB ก่อนอัปโหลด** (`src/network/html/personal/pdfepub.js`, hook `pdf-epub`): ในหน้าอัปโหลดเลือก
+  "Output: EPUB (text)" แทน XTC ได้ หน้าที่มีข้อความในไฟล์ (text layer) ที่สะอาดจะใช้ข้อความนั้นตรง ๆ
+  หน้าสแกนจะ OCR ด้วย [OpenThai2.0-OCR-Text](https://huggingface.co/iapp/OpenThai2.0-OCR-Text) ของ iApp
+  (ONNX, Apache-2.0) บน onnxruntime-web โดยพอร์ต `runtime/line_engine.py` เป็น JavaScript (ยังไม่พอร์ตการหมุนหน้า
+  และแก้หน้าเอียง) ตัดหัว/ท้ายกระดาษที่ซ้ำและเลขหน้า ต่อย่อหน้าจากระยะเยื้อง ช่องว่าง และบรรทัดสั้น ข้ามหน้าได้
+  หาบทจากบรรทัดใหญ่กลางหน้า หรือหน้าที่ข้อความเริ่มต่ำกว่าปกติแล้วอ่านเลขบทเหนือข้อความแยก หน้าที่เป็นรูปเก็บเป็น JPEG
+  หน้าแรกที่เป็นรูปใช้เป็นปก ได้ EPUB 3 พร้อม toc.ncx
+- onnxruntime-web 1.31.1 จาก jsDelivr และโมเดลจาก Hugging Face (ตรึง revision) ครั้งแรกเก็บแบบ gzip ไว้ที่ `/ocr/`
+  บนการ์ด (~7.6 MB) ใช้เมื่อออฟไลน์ pdf.js ใช้ตัวเดียวกับ PDF → XTC
+- **ผลกับหนังสือไทย 221 หน้า (สแกนจาก Word):** OCR ทั้งเล่มผิด 1.68% ต่ออักษร (CER เทียบ text layer) ได้ปกและบทที่ 1–11
+  ครบ ราว 2.7 วินาทีต่อหน้าบน CPU 2 core (หน้าเว็บของเครื่องใช้ thread เดียว) โหมด Auto ใช้ text layer ได้ CER 0%
+- เครื่อง: `/js/pdfepub.js` 18.7 KB (gzip) ใน flash ไม่ใช้ RAM เพิ่ม
+- เทสบน eink-qemu (x4) ผ่าน web server ของเครื่องจาก Chrome: แปลง อัปโหลดผ่าน WebSocket เปิดอ่านบนเครื่องได้
+  และแบบออฟไลน์ (บล็อกอินเทอร์เน็ต) โหลด pdf.js กับ OCR จากการ์ดได้
+
 ## 2.0.0-th.3: ย้ายมา git.ekkrit.xyz และหน้าแอปแบ่งหน้า
 
 - **OTA อ่าน release จาก Forgejo ที่ git.ekkrit.xyz** (`CROSSPOINT_RELEASES_API`) ถ้าอ่านไม่ได้จะลอง
