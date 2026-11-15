@@ -119,7 +119,7 @@ reading with Sans only.
 - **Fixes:** OTA compares `-th.N`; six home tiles keep their labels.
 - **CI:** `.github/workflows/personal.yml` tests and builds every push; a `*-th.*` tag publishes the release.
 
-## Unreleased: PDF to EPUB (real text, Thai OCR) in the browser
+## 2.0.0-th.4: PDF to EPUB (real text, Thai OCR) in the browser
 
 - **PDF -> EPUB before upload** (`src/network/html/personal/pdfepub.js`, hook `pdf-epub`): the upload dialog's
   "Output: EPUB (text)" replaces XTC. Pages with a clean text layer use that text; scanned pages are read by iApp's
