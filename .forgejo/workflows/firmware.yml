@@ -44,11 +44,15 @@ jobs:
       - name: Build x4_th, x4pro_th, x4c_th
         run: |
           set -euo pipefail
+          # Each image is copied out as soon as it is built: PlatformIO wipes every .pio/build/<env> when the next
+          # env changes the project checksum, so x4_th's firmware.bin is gone once x4c_th has built.
+          mkdir -p out
           for env in x4_th x4pro_th x4c_th; do
             pio pkg install -e "$env" >/dev/null
             uv pip install -q --python ~/.platformio/penv/bin/python "pioarduino==6.1.19"
             pio run -e "$env" | tail -3
-            size=$(stat -c %s ".pio/build/$env/firmware.bin")
+            cp ".pio/build/$env/firmware.bin" "out/$env.bin"
+            size=$(stat -c %s "out/$env.bin")
             echo "$env firmware.bin: $size bytes ($((size * 1000 / 6553600 / 10)).$((size * 1000 / 6553600 % 10))% of the app slot)"
           done
 
@@ -67,7 +71,7 @@ jobs:
           printf '\n\nSHA-256:\n' >> notes.md
           for pair in x4_th:x3-x4 x4pro_th:x4pro x4c_th:x4c; do
             bin="crosspoint-$TAG-${pair#*:}.bin"
-            cp ".pio/build/${pair%%:*}/firmware.bin" "$bin"
+            cp "out/${pair%%:*}.bin" "$bin"
             printf -- '- `%s`: `%s`\n' "$bin" "$(sha256sum "$bin" | cut -d' ' -f1)" >> notes.md
           done
           id=$(jq -n --arg t "$TAG" --rawfile b notes.md '{tag_name:$t, name:$t, body:$b}' |
